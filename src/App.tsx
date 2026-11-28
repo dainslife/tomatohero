@@ -3,6 +3,7 @@ import { Sidekick } from './features/sidekick/Sidekick'
 import { QuestList } from './features/quests/QuestList'
 import { TodoList } from './features/todos/TodoList'
 import { RushPanel } from './features/rush/RushPanel'
+import { TimerView } from './features/timer/TimerView'
 import { useGame, currentLevel } from './data/store'
 import { xpForNextLevel } from './domain/xp'
 
@@ -15,7 +16,7 @@ export default function App() {
   const toNext = xpForNextLevel(totalXp)
   const seed = useMemo(() => new Date().getDate(), [])
 
-  const openTabs = TABS.filter((t) => ['퀘스트', '투두', '러쉬'].includes(t)) // 이후 태스크에서 확장
+  const openTabs = TABS.filter((t) => ['퀘스트', '투두', '러쉬', '타이머'].includes(t)) // 이후 태스크에서 확장
 
   return (
     <main className="app">
@@ -39,6 +40,7 @@ export default function App() {
         {tab === '퀘스트' && <QuestList />}
         {tab === '투두' && <TodoList />}
         {tab === '러쉬' && <RushPanel />}
+        {tab === '타이머' && <TimerView />}
       </section>
     </main>
   )
