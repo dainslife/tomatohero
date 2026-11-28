@@ -169,9 +169,8 @@ export function checkRush(dateKey: string, _today: string): void {
 export function setWeeklyGoal(goal: number): void {
   update((s) => {
     const clamped = Math.max(1, Math.round(goal))
-    // 목표 변경은 damage 클램프에 즉시 반영되어 현재 주 HP가 줄어들 수 있으므로
-    // 다음 주 롤오버 때 newRaid가 반영하도록 here에서는 기록만 유지한다.
-    return { raid: { ...s.raid, weeklyGoal: clamped } }
+    // 현재 주 HP 유지 — 다음 주 롤오버 때 rolloverWeek가 pendingGoal을 적용한다.
+    return { raid: { ...s.raid, pendingGoal: clamped } }
   })
 }
 

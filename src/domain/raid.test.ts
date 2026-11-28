@@ -79,4 +79,12 @@ describe('rolloverWeek', () => {
       { weekKey: '2026-11-23', won: false },
     ])
   })
+  it('보류된 목표 변경은 다음 주 롤오버 때 적용된다', () => {
+    const r = { ...newRaid('2026-11-23', 15), pendingGoal: 10 }
+    const next = rolloverWeek(r, '2026-11-30')
+    expect(next.weeklyGoal).toBe(10)
+    expect(next.pendingGoal).toBeUndefined()
+    // 현재 주의 목표는 유지
+    expect(r.weeklyGoal).toBe(15)
+  })
 })

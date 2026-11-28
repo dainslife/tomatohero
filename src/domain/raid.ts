@@ -54,11 +54,12 @@ export function applyDamage(raid: RaidState, kind: DamageKind): RaidState {
   }
 }
 
-/** 주가 바뀌었을 때: 이전 주 결과를 기록하고 새 보스를 준비한다. */
+/** 주가 바뀌었을 때: 이전 주 결과를 기록하고 새 보스를 준비한다. 보류된 목표 변경을 적용한다. */
 export function rolloverWeek(raid: RaidState, newWeekKey: string): RaidState {
   const won = raid.bossDamage >= bossMaxHp(raid.weeklyGoal)
+  const newRaidState = newRaid(newWeekKey, raid.pendingGoal ?? raid.weeklyGoal)
   return {
-    ...newRaid(newWeekKey, raid.weeklyGoal),
+    ...newRaidState,
     history: [...raid.history, { weekKey: raid.weekKey, won }],
   }
 }

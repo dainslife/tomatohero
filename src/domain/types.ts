@@ -46,6 +46,8 @@ export interface RaidState {
   bossDamage: number
   /** 주간 목표 퀘스트 완료 수 */
   weeklyGoal: number
+  /** 다음 주부터 적용할 목표 (변경 요청 시 현재 주 HP 유지를 위해 보류) */
+  pendingGoal?: number
   history: RaidHistoryEntry[]
 }
 
