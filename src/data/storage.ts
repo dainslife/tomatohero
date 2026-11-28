@@ -5,6 +5,7 @@ import type { AppState, Todo } from '../domain/types'
 import { newRaid, weekKeyOf, PRESET_QUESTS } from '../domain/raid'
 
 const STORAGE_KEY = 'tomatohero:v1'
+const CORRUPT_BACKUP_KEY = 'tomatohero:v1:corrupt-backup'
 
 function todayKey(): string {
   const now = new Date()
@@ -27,6 +28,25 @@ export function defaultState(today: string): AppState {
   }
 }
 
+function looksLikeRaid(value: unknown): value is AppState['raid'] {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.weekKey === 'string' &&
+    typeof v.bossName === 'string' &&
+    typeof v.bossDamage === 'number' &&
+    typeof v.weeklyGoal === 'number' &&
+    Array.isArray(v.history)
+  )
+}
+
+function looksLikeRush(value: unknown): value is AppState['rush'] {
+  if (value === null) return true
+  if (typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return typeof v.id === 'string' && typeof v.title === 'string' && typeof v.startDate === 'string' && typeof v.progress === 'object' && v.progress !== null
+}
+
 function looksLikeState(value: unknown): value is AppState {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
@@ -38,10 +58,9 @@ function looksLikeState(value: unknown): value is AppState {
     typeof v.streak === 'number' &&
     typeof v.affection === 'number' &&
     typeof v.lastUsedDate === 'string' &&
-    typeof v.raid === 'object' &&
-    v.raid !== null &&
-    typeof v.lastTodoReset === 'string' &&
-    (v.rush === null || typeof v.rush === 'object')
+    looksLikeRaid(v.raid) &&
+    looksLikeRush(v.rush) &&
+    typeof v.lastTodoReset === 'string'
   )
 }
 
@@ -51,9 +70,17 @@ export function loadState(): { state: AppState; corrupted: boolean } {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw === null) return { state: defaultState(today), corrupted: false }
     const parsed: unknown = JSON.parse(raw)
-    if (!looksLikeState(parsed)) return { state: defaultState(today), corrupted: true }
+    if (!looksLikeState(parsed)) {
+      // 파손된 원본을 보존해 두면 사용자가 수동 복구할 수 있다.
+      try { localStorage.setItem(CORRUPT_BACKUP_KEY, raw) } catch { /* 보존 실패는 무시 */ }
+      return { state: defaultState(today), corrupted: true }
+    }
     return { state: parsed, corrupted: false }
-  } catch {
+  } catch (e) {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw !== null) {
+      try { localStorage.setItem(CORRUPT_BACKUP_KEY, raw) } catch { /* 보존 실패는 무시 */ }
+    }
     return { state: defaultState(today), corrupted: true }
   }
 }

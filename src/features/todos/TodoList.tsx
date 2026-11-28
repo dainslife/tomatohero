@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useGame, addTodo, toggleTodo, deleteTodo } from '../../data/store'
 import type { Todo } from '../../domain/types'
 
@@ -24,7 +24,8 @@ function TodoRow({ todo, quests }: { todo: Todo; quests: { id: string; title: st
 export function TodoList() {
   const todos = useGame((s) => s.todos)
   const archived = useGame((s) => s.archivedTodos)
-  const quests = useGame((s) => s.quests.map((q) => ({ id: q.id, title: q.title })))
+  const questsRaw = useGame((s) => s.quests)
+  const quests = useMemo(() => questsRaw.map((q) => ({ id: q.id, title: q.title })), [questsRaw])
   const [text, setText] = useState('')
   const [questId, setQuestId] = useState('')
 

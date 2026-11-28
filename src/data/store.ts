@@ -42,7 +42,7 @@ function update(recipe: (draft: AppState) => Partial<AppState>): void {
 }
 
 /**
- * 부팅 처리: 일일 방문(스트릭·호감도), 주간 롤오버, 투두 일일 리셋을 순서대로 적용한다.
+ * 부팅 처리: 일일 방문(스트릭·호감도), 주간 롤오버, 투두 일일 리셋, 프리셋 재시드를 순서대로 적용한다.
  * 순수 함수 — boot 액션과 테스트가 함께 사용한다.
  */
 export function bootState(state: AppState, today: string): AppState {
@@ -69,6 +69,17 @@ export function bootState(state: AppState, today: string): AppState {
       lastTodoReset: todos.lastTodoReset,
     }
   }
+  // 프리셋 퀘스트는 매일 되살아나는 상설 카테고리다 (커스텀 퀘스트는 일회성).
+  const missing = PRESET_QUESTS.filter((p) => !next.quests.some((q) => q.kind === 'preset' && q.title === p.title))
+  if (missing.length > 0) {
+    const presets: Quest[] = missing.map((q, i) => ({
+      ...q,
+      id: `preset-${next.quests.length + i + 1}`,
+      kind: 'preset' as const,
+      createdAt: today,
+    }))
+    next = { ...next, quests: [...next.quests, ...presets] }
+  }
   return next
 }
 
@@ -83,8 +94,15 @@ export function rolloverIfNeeded(state: AppState, today: string): AppState {
 
 export const useGame = create<AppState>()(() => loadState().state)
 
+/** UI 메타 상태 — 파손 복구 안내 등 앱 데이터 외 신호 */
+export const useMeta = create<{ corrupted: boolean }>()(() => ({ corrupted: false }))
+
 export function boot(today: string): AppState {
-  const next = bootState(loadState().state, today)
+  // 부팅은 저장소에서 로드한 상태를 기준으로 한다 (스토어 초기화와 이중 로드가 되어도 무해).
+  const { state, corrupted } = loadState()
+  const next = bootState(state, today)
+  useGame.setState(next)
+  useMeta.setState({ corrupted })
   saveState(next)
   return next
 }
@@ -139,8 +157,16 @@ export function deleteTodo(id: string): void {
   update((s) => ({ todos: s.todos.filter((t) => t.id !== id) }))
 }
 
-export function recordSession(_minutes: number, _dateKey: string): void {
-  update((s) => ({ totalXp: s.totalXp + SESSION_XP }))
+export function recordSession(_minutes: number, _dateKey: string, questId?: string): void {
+  update((s) => {
+    const next: Partial<AppState> = { totalXp: s.totalXp + SESSION_XP }
+    if (questId) {
+      next.quests = s.quests.map((q) =>
+        q.id === questId ? { ...q, accumulatedMinutes: (q.accumulatedMinutes ?? 0) + _minutes } : q,
+      )
+    }
+    return next
+  })
 }
 
 export function startRush(title: string, today: string): void {
@@ -183,16 +209,17 @@ export function currentLevel(state: AppState = useGame.getState()): number {
   return levelFor(state.totalXp)
 }
 
-/** 프리셋 퀘스트 시딩: preset이 하나도 없으면 채운다 */
-export function ensurePresets(today: string): void {
+/**
+ * 날짜가 바뀌었으면(자정 경과, 백그라운드 탭) 부팅 처리를 다시 적용한다.
+ * 이미 최신이면 아무 것도 하지 않는다.
+ */
+export function refreshIfNeeded(today: string): void {
   const s = useGame.getState()
-  if (s.quests.every((q) => q.kind !== 'preset')) {
-    const presets: Quest[] = PRESET_QUESTS.map((q, i) => ({
-      ...q,
-      id: `preset-${i + 1}`,
-      kind: 'preset' as const,
-      createdAt: today,
-    }))
-    update(() => ({ quests: [...useGame.getState().quests, ...presets] }))
+  const stale =
+    s.lastUsedDate !== today ||
+    s.lastTodoReset !== today ||
+    weekKeyOf(today) !== s.raid.weekKey
+  if (stale) {
+    boot(today)
   }
 }

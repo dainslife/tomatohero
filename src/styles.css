@@ -99,6 +99,14 @@ input[type='text'], input[type='number'] {
   flex: 1;
 }
 
+.corrupt-notice {
+  background: #fdecea;
+  border: 1px solid var(--tomato);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
 form { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .tag { font-size: 12px; background: #f3e8de; border-radius: 6px; padding: 2px 6px; color: #8a5a3b; }

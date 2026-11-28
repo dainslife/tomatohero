@@ -38,11 +38,34 @@ describe('save/load round-trip', () => {
     expect(state.lastUsedDate).toBe(today)
   })
 
+  it('파손 시 원본 블롭을 백업 키에 보존한다', () => {
+    localStorage.setItem('tomatohero:v1', '{not json')
+    loadState()
+    expect(localStorage.getItem('tomatohero:v1:corrupt-backup')).toBe('{not json')
+  })
+
   it('필수 필드 누락 → corrupted 플래그와 함께 기본 상태', () => {
     localStorage.setItem('tomatohero:v1', JSON.stringify({ totalXp: 1 }))
     const { state, corrupted } = loadState()
     expect(corrupted).toBe(true)
     expect(state.quests.length).toBeGreaterThan(0)
+  })
+
+  it('raid가 빈 객체면 corrupted → 기본 상태 (부팅 크래시 방지)', () => {
+    const partial = defaultState(today)
+    const broken = { ...partial, raid: {} as unknown }
+    localStorage.setItem('tomatohero:v1', JSON.stringify(broken))
+    const { state, corrupted } = loadState()
+    expect(corrupted).toBe(true)
+    expect(state.raid.weekKey).toBe('2026-11-23')
+  })
+
+  it('rush가 잘못된 형태면 corrupted → 기본 상태', () => {
+    const partial = defaultState(today)
+    const broken = { ...partial, rush: { startDate: 42 } as unknown }
+    localStorage.setItem('tomatohero:v1', JSON.stringify(broken))
+    const { corrupted } = loadState()
+    expect(corrupted).toBe(true)
   })
 })
 

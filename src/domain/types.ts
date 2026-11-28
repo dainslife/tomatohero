@@ -12,6 +12,8 @@ export interface Quest {
   kind: QuestKind
   /** ISO 날짜 문자열 YYYY-MM-DD */
   createdAt: string
+  /** 이 퀘스트에 연결된 뽀모도로 세션 누적 시간(분) */
+  accumulatedMinutes?: number
 }
 
 export interface Todo {
