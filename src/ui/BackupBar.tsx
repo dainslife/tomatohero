@@ -1,4 +1,4 @@
-import { useGame, exportBackup } from '../../data/store'
+import { exportBackup } from '../data/store'
 
 /** 백업 바 — 현재 상태를 JSON으로 내려받는다. localStorage는 기기에만 있으므로 유실 대비. */
 export function BackupBar() {
