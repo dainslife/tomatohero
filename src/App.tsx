@@ -1,13 +1,20 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Sidekick } from './features/sidekick/Sidekick'
+import { QuestList } from './features/quests/QuestList'
 import { useGame, currentLevel } from './data/store'
 import { xpForNextLevel } from './domain/xp'
 
+const TABS = ['퀘스트', '투두', '러쉬', '타이머', '레이드'] as const
+type Tab = (typeof TABS)[number]
+
 export default function App() {
+  const [tab, setTab] = useState<Tab>('퀘스트')
   const totalXp = useGame((s) => s.totalXp)
   const level = currentLevel()
   const toNext = xpForNextLevel(totalXp)
   const seed = useMemo(() => new Date().getDate(), [])
+
+  const openTabs = TABS.filter((t) => t === '퀘스트') // 이후 태스크에서 확장
 
   return (
     <main className="app">
@@ -20,7 +27,14 @@ export default function App() {
         </div>
       </header>
       <Sidekick seed={seed / 31} />
-      {/* 탭: 퀘스트(T9) / 투두(T10) / 러쉬(T11) / 타이머(T12) / 레이드(T13) 순서로 확장 */}
+      <nav className="tabs row">
+        {openTabs.map((t) => (
+          <button key={t} className={t === tab ? 'active' : ''} onClick={() => setTab(t)}>
+            {t}
+          </button>
+        ))}
+      </nav>
+      <section className="panel">{tab === '퀘스트' && <QuestList />}</section>
     </main>
   )
 }
